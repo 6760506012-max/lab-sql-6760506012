@@ -98,3 +98,19 @@ WITH a AS (SELECT student_id, AVG(score) AS avg_score FROM enrollments GROUP BY 
 SELECT s.full_name, ROUND(a.avg_score,2) AS avg_score FROM a JOIN students s ON s.student_id=a.student_id
 WHERE a.avg_score > (SELECT AVG(avg_score) FROM a) ORDER BY a.avg_score DESC;
 CREATE VIEW v_transcript AS
+SELECT s.student_id, s.full_name, c.course_code, c.course_name, c.credit, e.term, e.score
+FROM students s JOIN enrollments e ON e.student_id=s.student_id
+JOIN courses c ON c.course_code=e.course_code;
+SELECT * FROM v_transcript WHERE student_id='6760506012';
+-- 7) Index
+CREATE TABLE test_students (id INT PRIMARY KEY, student_code VARCHAR(10) NOT NULL, full_name VARCHAR(50) NOT NULL, score INT NOT NULL);
+INSERT INTO test_students SELECT g, 'S'||lpad(g::text,6,'0'), 'Student '||g, (random()*100)::int FROM generate_series(1,1000) AS g;
+ANALYZE test_students;
+EXPLAIN ANALYZE SELECT * FROM test_students WHERE student_code='S000500';
+CREATE INDEX idx_test_code ON test_students (student_code);
+ANALYZE test_students;
+EXPLAIN ANALYZE SELECT * FROM test_students WHERE student_code='S000500';
+
+-- 8) Index not used
+EXPLAIN ANALYZE SELECT * FROM test_students WHERE student_code LIKE '%500';
+EXPLAIN ANALYZE SELECT * FROM test_students WHERE upper(student_code)='S000500';
